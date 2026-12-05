@@ -256,7 +256,8 @@
   const PRAYER_URL      = 'https://mawaqit.net/ar/byty-saarbrucken-66115-germany';
   const PRAYER_DURATION = 15 * 60;  // 15 دقيقة
   const WEATHER_DURATION= 15 * 60;  // 15 دقيقة
-  const WEATHER_API_KEY = 'bd5e378503939ddaee76f12ad7a97608'; // مجاني من openweathermap
+  // الطقس عبر خادم اللوحة (Cloudflare Worker): مفتاح OpenWeatherMap محفوظ هناك كسرّ، ولا يوضع هنا أبداً
+  const WEATHER_PROXY   = 'https://apps-dashboard.moh-online83.workers.dev/v1/weather';
   const WEATHER_CITY    = 'Saarbrucken,DE';
   const WEATHER_LANG    = 'ar';
   // ============================================================
@@ -286,9 +287,9 @@
 
   async function loadWeather() {
     try {
-      const r = await fetch(
-        `https://api.openweathermap.org/data/2.5/weather?q=${WEATHER_CITY}&appid=${WEATHER_API_KEY}&units=metric&lang=${WEATHER_LANG}`
-      );
+      const qs = `q=${encodeURIComponent(WEATHER_CITY)}&lang=${WEATHER_LANG}`;
+      const r = await fetch(`${WEATHER_PROXY}?type=current&${qs}`);
+      if (!r.ok) throw new Error('weather ' + r.status);
       const d = await r.json();
       document.getElementById('w-icon').textContent    = WEATHER_ICONS[d.weather[0].icon] || '🌡️';
       document.getElementById('w-temp').innerHTML      = `${Math.round(d.main.temp)}<sup>°C</sup>`;
@@ -299,9 +300,8 @@
       document.getElementById('w-vis').textContent     = Math.round((d.visibility||0)/1000) + ' كم';
 
       // توقع 5 أيام
-      const fr = await fetch(
-        `https://api.openweathermap.org/data/2.5/forecast?q=${WEATHER_CITY}&appid=${WEATHER_API_KEY}&units=metric&lang=${WEATHER_LANG}&cnt=5`
-      );
+      const fr = await fetch(`${WEATHER_PROXY}?type=forecast&${qs}&cnt=5`);
+      if (!fr.ok) throw new Error('forecast ' + fr.status);
       const fd = await fr.json();
       const days = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
       const fc = document.getElementById('w-forecast');
